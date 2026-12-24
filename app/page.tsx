@@ -7,6 +7,10 @@ import {
 import type { Metadata, Viewport } from "next"
 import Image from "next/image"
 import { RsvpForm } from "@/components/rsvp-form"
+import { getEntourage } from "@/lib/entourage"
+import { getGuests } from "@/lib/guests"
+
+export const dynamic = "force-dynamic"
 
 export const metadata: Metadata = {
   title: "The Wedding of Mack & Rolaine",
@@ -31,40 +35,6 @@ const wedding = {
     address: "Subic Bay Freeport Zone, Olongapo, Zambales",
   },
 }
-
-// Placeholder names — replace with the real entourage.
-const entourage = [
-  {
-    title: "Bridesmaids",
-    names: [
-      "Bea Santos",
-      "Camille Reyes",
-      "Dana Villanueva",
-      "Erika Cruz",
-      "Faith Mendoza",
-      "Gia Bautista",
-      "Hannah Lim",
-      "Isabel Navarro",
-      "Jasmine Torres",
-      "Kaye Domingo",
-    ],
-  },
-  {
-    title: "Groomsmen",
-    names: [
-      "Marco Dela Cruz",
-      "Nathan Garcia",
-      "Paolo Ramos",
-      "Quincy Aquino",
-      "Rafael Flores",
-      "Sam Castillo",
-      "Tomas Herrera",
-      "Victor Tan",
-      "Wesley Ong",
-      "Zach Mercado",
-    ],
-  },
-]
 
 const details = [
   { label: "Date", value: wedding.date },
@@ -155,7 +125,18 @@ function VenueCard({
   )
 }
 
-export default function Page() {
+export default async function Page() {
+  const [entourage, guests] = await Promise.all([
+    getEntourage().catch((error: unknown) => {
+      console.error("Failed to load entourage:", error)
+      return []
+    }),
+    getGuests().catch((error: unknown) => {
+      console.error("Failed to load guests:", error)
+      return []
+    }),
+  ])
+
   const ceremonyMapSrc = `https://maps.google.com/maps?q=${encodeURIComponent(
     `${wedding.ceremony.venue}, ${wedding.ceremony.address}`
   )}&output=embed`
@@ -228,7 +209,7 @@ export default function Page() {
           <div className="reveal-mask overflow-hidden rounded-3xl border border-[#12332c]/10 shadow-[0_30px_80px_-50px_rgba(18,51,44,0.6)]">
             <div className="relative aspect-[4/5] w-full">
               <Image
-                src="/assets/img1.jpg"
+                src="/assets/rings.jpg"
                 alt="Mack and Rolaine"
                 fill
                 sizes="(min-width: 768px) 45vw, 100vw"
@@ -389,7 +370,7 @@ export default function Page() {
             </p>
           </div>
 
-          <RsvpForm />
+          <RsvpForm guests={guests} />
 
           <p className="mt-5 text-[0.65rem] leading-relaxed tracking-[0.08em] text-[#12332c]/45">
             Seats are reserved per invitation. If anything looks off, kindly

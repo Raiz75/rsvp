@@ -4,7 +4,7 @@ import { Dialog } from "@base-ui/react/dialog"
 import { IconCheck, IconX } from "@tabler/icons-react"
 import { useState } from "react"
 import { GuestPicker } from "@/components/guest-picker"
-import { guests, type Guest } from "@/lib/guests"
+import { markGuestRsvped, type Guest } from "@/lib/guests"
 
 type Companion = {
   firstName: string
@@ -27,18 +27,28 @@ const labelClass =
 const scrollClass =
   "flex-1 overflow-y-auto overscroll-contain [scrollbar-color:#12332c40_transparent] [scrollbar-width:thin] [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-[#12332c]/20 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar]:w-1.5"
 
-export function RsvpForm() {
+type RsvpFormProps = {
+  guests: Guest[]
+}
+
+export function RsvpForm({ guests }: RsvpFormProps) {
   const [open, setOpen] = useState(false)
   const [guest, setGuest] = useState<Guest | null>(null)
   const [companions, setCompanions] = useState<Companion[]>([])
   const [confirmed, setConfirmed] = useState(false)
+  const [submitting, setSubmitting] = useState(false)
+  const [submitError, setSubmitError] = useState<string | null>(null)
+  const [rsvpedIds, setRsvpedIds] = useState<string[]>([])
 
+  const availableGuests = guests.filter((item) => !rsvpedIds.includes(item.id))
   const companionCount = guest ? guest.seats - 1 : 0
 
   function reset() {
     setGuest(null)
     setCompanions([])
     setConfirmed(false)
+    setSubmitting(false)
+    setSubmitError(null)
   }
 
   function handleOpenChange(nextOpen: boolean) {
@@ -52,12 +62,14 @@ export function RsvpForm() {
       Array.from({ length: nextGuest.seats - 1 }, () => ({ ...emptyCompanion }))
     )
     setConfirmed(false)
+    setSubmitError(null)
   }
 
   function clearGuest() {
     setGuest(null)
     setCompanions([])
     setConfirmed(false)
+    setSubmitError(null)
   }
 
   function updateCompanion(
@@ -153,9 +165,39 @@ export function RsvpForm() {
             </>
           ) : (
             <form
-              onSubmit={(event) => {
+              onSubmit={async (event) => {
                 event.preventDefault()
-                setConfirmed(true)
+                if (!guest || submitting) return
+
+                setSubmitting(true)
+                setSubmitError(null)
+
+                try {
+                  await markGuestRsvped(guest.id)
+                  setRsvpedIds((current) => [...current, guest.id])
+
+                  fetch("/api/rsvp-notify", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                      name: guest.name,
+                      seats: guest.seats,
+                      reservedAt: new Date().toISOString(),
+                    }),
+                  }).catch((error: unknown) => {
+                    console.error("RSVP notification failed:", error)
+                  })
+
+                  setConfirmed(true)
+                } catch (error) {
+                  setSubmitError(
+                    error instanceof Error
+                      ? error.message
+                      : "Could not save RSVP."
+                  )
+                } finally {
+                  setSubmitting(false)
+                }
               }}
               className="flex min-h-0 flex-1 flex-col"
             >
@@ -271,7 +313,7 @@ export function RsvpForm() {
                   </>
                 ) : (
                   <>
-                    <GuestPicker guests={guests} onSelect={selectGuest} />
+                    <GuestPicker guests={availableGuests} onSelect={selectGuest} />
                     <p className="mt-4 text-center text-[0.7rem] text-[#4b5750]">
                       Select the name your invitation was addressed to.
                     </p>
@@ -280,12 +322,20 @@ export function RsvpForm() {
               </div>
 
               <div className="border-t border-[#12332c]/10 px-6 py-4">
+                {submitError ? (
+                  <p
+                    role="alert"
+                    className="mb-3 text-center text-xs text-[#a23a2f]"
+                  >
+                    {submitError}
+                  </p>
+                ) : null}
                 <button
                   type="submit"
-                  disabled={!guest}
+                  disabled={!guest || submitting}
                   className="flex h-11 w-full items-center justify-center rounded-full bg-[#0d6157] text-[0.7rem] font-medium tracking-[0.25em] text-[#f8f6f0] uppercase transition-colors outline-none hover:bg-[#12332c] focus-visible:ring-3 focus-visible:ring-[#0d6157]/35 disabled:cursor-not-allowed disabled:opacity-40"
                 >
-                  Confirm RSVP
+                  {submitting ? "Confirming..." : "Confirm RSVP"}
                 </button>
               </div>
             </form>
