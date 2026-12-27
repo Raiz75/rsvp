@@ -11,6 +11,7 @@ type GuestPickerProps = {
 
 export function GuestPicker({ guests, onSelect }: GuestPickerProps) {
   const [query, setQuery] = useState("")
+  const [submittedQuery, setSubmittedQuery] = useState("")
   const [activeIndex, setActiveIndex] = useState(0)
 
   const baseId = useId()
@@ -18,7 +19,7 @@ export function GuestPicker({ guests, onSelect }: GuestPickerProps) {
   const inputId = `${baseId}-input`
   const optionId = (id: string) => `${baseId}-option-${id}`
 
-  const trimmed = query.trim().toLowerCase()
+  const trimmed = submittedQuery.trim().toLowerCase()
   const showList = trimmed.length > 0
   const filtered = showList
     ? guests.filter((guest) => guest.name.toLowerCase().includes(trimmed))
@@ -35,6 +36,22 @@ export function GuestPicker({ guests, onSelect }: GuestPickerProps) {
   }
 
   function handleKeyDown(event: React.KeyboardEvent<HTMLInputElement>) {
+    if (event.key === "Enter") {
+      event.preventDefault()
+      if (!showList) {
+        if (query.trim().length > 0) {
+          setSubmittedQuery(query)
+          setActiveIndex(0)
+        }
+        return
+      }
+
+      if (filtered.length > 0 && active >= 0) {
+        onSelect(filtered[active])
+      }
+      return
+    }
+
     if (!showList || !filtered.length) return
 
     switch (event.key) {
@@ -54,10 +71,6 @@ export function GuestPicker({ guests, onSelect }: GuestPickerProps) {
         event.preventDefault()
         moveTo(filtered.length - 1)
         break
-      case "Enter":
-        event.preventDefault()
-        onSelect(filtered[active])
-        break
       default:
         break
     }
@@ -73,11 +86,6 @@ export function GuestPicker({ guests, onSelect }: GuestPickerProps) {
       </label>
 
       <div className="relative mt-2">
-        <IconSearch
-          aria-hidden="true"
-          className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-[#12332c]/40"
-          stroke={1.75}
-        />
         <input
           id={inputId}
           type="text"
@@ -95,11 +103,25 @@ export function GuestPicker({ guests, onSelect }: GuestPickerProps) {
           value={query}
           onChange={(event) => {
             setQuery(event.target.value)
+            setSubmittedQuery("")
             setActiveIndex(0)
           }}
           onKeyDown={handleKeyDown}
-          className="w-full rounded-xl border border-[#12332c]/15 bg-white py-3 pr-3 pl-10 text-sm text-[#12332c] shadow-[inset_0_1px_0_rgba(255,255,255,0.7)] transition-colors outline-none placeholder:text-[#12332c]/35 focus-visible:border-[#0d6157]/50 focus-visible:ring-3 focus-visible:ring-[#0d6157]/15"
+          className="w-full rounded-xl border border-[#12332c]/15 bg-white py-3 pr-12 pl-4 text-sm text-[#12332c] shadow-[inset_0_1px_0_rgba(255,255,255,0.7)] transition-colors outline-none placeholder:text-[#12332c]/35 focus-visible:border-[#0d6157]/50 focus-visible:ring-3 focus-visible:ring-[#0d6157]/15"
         />
+        <button
+          type="button"
+          aria-label="Search guest name"
+          onClick={() => {
+            if (query.trim().length > 0) {
+              setSubmittedQuery(query)
+              setActiveIndex(0)
+            }
+          }}
+          className="absolute top-1/2 right-2 inline-flex size-8 -translate-y-1/2 items-center justify-center rounded-lg bg-[#0d6157] text-[#f8f6f0] transition-colors hover:bg-[#12332c] focus-visible:ring-2 focus-visible:ring-[#0d6157]/25 outline-none"
+        >
+          <IconSearch aria-hidden="true" className="size-4" stroke={1.75} />
+        </button>
       </div>
 
       {showList && filtered.length > 0 ? (
@@ -121,7 +143,7 @@ export function GuestPicker({ guests, onSelect }: GuestPickerProps) {
             >
               <span className="font-serif text-base">{guest.name}</span>
               <span className="rounded-full border border-[#a8874a]/35 bg-[#a8874a]/10 px-2 py-0.5 text-[0.6rem] font-medium tracking-[0.12em] text-[#7a6031] uppercase">
-                {guest.role === "Bridesmaids" ? "Bridesmaid" : "Groomsman"}
+                {guest.role}
               </span>
             </li>
           ))}

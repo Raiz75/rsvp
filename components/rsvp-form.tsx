@@ -4,18 +4,16 @@ import { Dialog } from "@base-ui/react/dialog"
 import { IconCheck, IconX } from "@tabler/icons-react"
 import { useState } from "react"
 import { GuestPicker } from "@/components/guest-picker"
-import { markGuestRsvped, type Guest } from "@/lib/guests"
+import { markGuestRsvped, saveGuestCompanions, type Guest } from "@/lib/guests"
 
 type Companion = {
-  firstName: string
-  lastName: string
-  middleInitial: string
+  name: string
+  age: string
 }
 
 const emptyCompanion: Companion = {
-  firstName: "",
-  lastName: "",
-  middleInitial: "",
+  name: "",
+  age: "",
 }
 
 const fieldClass =
@@ -35,9 +33,13 @@ export function RsvpForm({ guests }: RsvpFormProps) {
   const [open, setOpen] = useState(false)
   const [guest, setGuest] = useState<Guest | null>(null)
   const [companions, setCompanions] = useState<Companion[]>([])
+  const [age, setAge] = useState("")
+  const [sendToEmail, setSendToEmail] = useState(false)
+  const [email, setEmail] = useState("")
   const [confirmed, setConfirmed] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [submitError, setSubmitError] = useState<string | null>(null)
+  const [emailNotice, setEmailNotice] = useState<string | null>(null)
   const [rsvpedIds, setRsvpedIds] = useState<string[]>([])
 
   const availableGuests = guests.filter((item) => !rsvpedIds.includes(item.id))
@@ -46,9 +48,13 @@ export function RsvpForm({ guests }: RsvpFormProps) {
   function reset() {
     setGuest(null)
     setCompanions([])
+    setAge("")
+    setSendToEmail(false)
+    setEmail("")
     setConfirmed(false)
     setSubmitting(false)
     setSubmitError(null)
+    setEmailNotice(null)
   }
 
   function handleOpenChange(nextOpen: boolean) {
@@ -61,6 +67,9 @@ export function RsvpForm({ guests }: RsvpFormProps) {
     setCompanions(
       Array.from({ length: nextGuest.seats - 1 }, () => ({ ...emptyCompanion }))
     )
+    setAge("")
+    setSendToEmail(false)
+    setEmail("")
     setConfirmed(false)
     setSubmitError(null)
   }
@@ -68,6 +77,9 @@ export function RsvpForm({ guests }: RsvpFormProps) {
   function clearGuest() {
     setGuest(null)
     setCompanions([])
+    setAge("")
+    setSendToEmail(false)
+    setEmail("")
     setConfirmed(false)
     setSubmitError(null)
   }
@@ -102,7 +114,7 @@ export function RsvpForm({ guests }: RsvpFormProps) {
               <Dialog.Description className="mt-1 text-xs tracking-[0.02em] text-[#4b5750]">
                 {confirmed
                   ? "We can’t wait to celebrate with you."
-                  : "Please reply by January 10, 2027."}
+                  : "Please reply by January 7, 2027."}
               </Dialog.Description>
             </div>
 
@@ -129,31 +141,29 @@ export function RsvpForm({ guests }: RsvpFormProps) {
                     ? "Your seats are reserved for:"
                     : "Your seat is reserved."}
                 </p>
+                {emailNotice ? (
+                  <p className="mx-auto mt-4 max-w-sm rounded-xl border border-[#a23a2f]/20 bg-[#a23a2f]/5 px-4 py-3 text-xs leading-relaxed text-[#a23a2f]">
+                    {emailNotice}
+                  </p>
+                ) : null}
 
                 <ul className="mx-auto mt-4 max-w-xs divide-y divide-[#12332c]/10 rounded-xl border border-[#12332c]/10 bg-white text-left text-sm">
                   <li className="px-4 py-2.5 font-serif text-base">
                     {guest.name}
                   </li>
-                  {companions.map((companion, index) => {
-                    const name = [
-                      companion.firstName,
-                      companion.middleInitial
-                        ? `${companion.middleInitial}.`
-                        : "",
-                      companion.lastName,
-                    ]
-                      .filter(Boolean)
-                      .join(" ")
-
-                    return (
-                      <li
-                        key={index}
-                        className="px-4 py-2.5 font-serif text-base"
-                      >
-                        {name}
-                      </li>
-                    )
-                  })}
+                  {companions.map((companion, index) => (
+                    <li
+                      key={index}
+                      className="px-4 py-2.5 font-serif text-base"
+                    >
+                      {companion.name}
+                      {companion.age ? (
+                        <span className="ml-2 font-sans text-xs text-[#4b5750]">
+                          ({companion.age})
+                        </span>
+                      ) : null}
+                    </li>
+                  ))}
                 </ul>
               </div>
 
@@ -173,20 +183,53 @@ export function RsvpForm({ guests }: RsvpFormProps) {
                 setSubmitError(null)
 
                 try {
-                  await markGuestRsvped(guest.id)
-                  setRsvpedIds((current) => [...current, guest.id])
+                  try {
+                    const notifyRes = await fetch("/api/rsvp-notify", {
+                      method: "POST",
+                      headers: { "Content-Type": "application/json" },
+                      body: JSON.stringify({
+                        name: guest.name,
+                        age: age ? Number(age) : undefined,
+                        email: sendToEmail ? email : undefined,
+                        seats: guest.seats,
+                        companions: companions.map((companion) => ({
+                          name: companion.name,
+                          age: companion.age ? Number(companion.age) : undefined,
+                        })),
+                        reservedAt: new Date().toISOString(),
+                      }),
+                    })
+                    const notify = (await notifyRes.json().catch(() => null)) as
+                      | { error?: string; guestEmailSent?: boolean; guestEmailError?: string }
+                      | null
 
-                  fetch("/api/rsvp-notify", {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({
-                      name: guest.name,
-                      seats: guest.seats,
-                      reservedAt: new Date().toISOString(),
-                    }),
-                  }).catch((error: unknown) => {
+                    if (!notifyRes.ok) {
+                      setEmailNotice(
+                        notify?.error || "RSVP email could not be sent."
+                      )
+                    } else if (sendToEmail && notify?.guestEmailSent === false) {
+                      setEmailNotice(
+                        notify.guestEmailError ||
+                          "Your RSVP was saved, but the confirmation email could not be sent."
+                      )
+                    }
+                  } catch (error: unknown) {
                     console.error("RSVP notification failed:", error)
+                    setEmailNotice("RSVP email could not be sent.")
+                  }
+
+                  await markGuestRsvped(guest.id, {
+                    age: age ? Number(age) : undefined,
+                    confirmationEmail: sendToEmail ? email : undefined,
                   })
+                  await saveGuestCompanions(
+                    guest.id,
+                    companions.map((companion) => ({
+                      name: companion.name,
+                      age: companion.age ? Number(companion.age) : undefined,
+                    }))
+                  )
+                  setRsvpedIds((current) => [...current, guest.id])
 
                   setConfirmed(true)
                 } catch (error) {
@@ -209,10 +252,6 @@ export function RsvpForm({ guests }: RsvpFormProps) {
                         <p className="font-serif text-lg leading-tight">
                           {guest.name}
                         </p>
-                        <p className="mt-0.5 text-[0.7rem] text-[#4b5750]">
-                          {guest.seats} {guest.seats === 1 ? "seat" : "seats"}{" "}
-                          reserved
-                        </p>
                       </div>
                       <button
                         type="button"
@@ -221,6 +260,40 @@ export function RsvpForm({ guests }: RsvpFormProps) {
                       >
                         Change
                       </button>
+                    </div>
+
+                    <div className="mt-5">
+                      <label className="block">
+                        <span className={labelClass}>Age</span>
+                        <input
+                          type="number"
+                          min={1}
+                          max={120}
+                          required
+                          inputMode="numeric"
+                          value={age}
+                          onChange={(event) => setAge(event.target.value)}
+                          className={`${fieldClass} mt-1.5 max-w-32`}
+                          placeholder="Age"
+                        />
+                      </label>
+                    </div>
+
+                    <div className="mt-6 rounded-xl border border-[#a8874a]/20 bg-[#a8874a]/6 px-4 py-5 text-center">
+                      <p className="text-[0.65rem] leading-relaxed tracking-[0.12em] text-[#4b5750] uppercase">
+                        Because we are keeping our celebration intimate, we have
+                        strictly reserved
+                      </p>
+                      <p className="mt-3 font-serif text-4xl text-[#12332c]">
+                        {guest.seats}
+                      </p>
+                      <p className="mt-1 text-[0.65rem] font-medium tracking-[0.2em] text-[#0d6157]/80 uppercase">
+                        {guest.seats === 1 ? "Seat" : "Seats"}
+                      </p>
+                      <p className="mt-3 text-[0.65rem] leading-relaxed tracking-[0.12em] text-[#4b5750] uppercase">
+                        We appreciate your understanding in not bringing
+                        additional guests beyond your reserved seat/s.
+                      </p>
                     </div>
 
                     {companionCount > 0 ? (
@@ -242,61 +315,39 @@ export function RsvpForm({ guests }: RsvpFormProps) {
                               className="rounded-xl border border-[#12332c]/10 bg-white/60 p-4"
                             >
                               <legend className="px-1 text-[0.6rem] font-medium tracking-[0.22em] text-[#0d6157]/80 uppercase">
-                                Companion {index + 1}
+                                Guest {index + 2}
                               </legend>
 
-                              <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                              <div className="mt-3 grid gap-3 sm:grid-cols-[1fr_7rem]">
                                 <label className="block">
-                                  <span className={labelClass}>First name</span>
+                                  <span className={labelClass}>Name</span>
                                   <input
                                     type="text"
                                     required
-                                    autoComplete="given-name"
-                                    value={companion.firstName}
+                                    autoComplete="name"
+                                    value={companion.name}
                                     onChange={(event) =>
-                                      updateCompanion(
-                                        index,
-                                        "firstName",
-                                        event.target.value
-                                      )
+                                      updateCompanion(index, "name", event.target.value)
                                     }
                                     className={`${fieldClass} mt-1.5`}
+                                    placeholder="Full name"
                                   />
                                 </label>
 
                                 <label className="block">
-                                  <span className={labelClass}>Last name</span>
+                                  <span className={labelClass}>Age</span>
                                   <input
-                                    type="text"
+                                    type="number"
+                                    min={1}
+                                    max={120}
                                     required
-                                    autoComplete="family-name"
-                                    value={companion.lastName}
+                                    inputMode="numeric"
+                                    value={companion.age}
                                     onChange={(event) =>
-                                      updateCompanion(
-                                        index,
-                                        "lastName",
-                                        event.target.value
-                                      )
+                                      updateCompanion(index, "age", event.target.value)
                                     }
                                     className={`${fieldClass} mt-1.5`}
-                                  />
-                                </label>
-
-                                <label className="block max-w-28 sm:col-span-2">
-                                  <span className={labelClass}>M.I.</span>
-                                  <input
-                                    type="text"
-                                    maxLength={2}
-                                    autoComplete="off"
-                                    value={companion.middleInitial}
-                                    onChange={(event) =>
-                                      updateCompanion(
-                                        index,
-                                        "middleInitial",
-                                        event.target.value
-                                      )
-                                    }
-                                    className={`${fieldClass} mt-1.5`}
+                                    placeholder="Age"
                                   />
                                 </label>
                               </div>
@@ -304,12 +355,38 @@ export function RsvpForm({ guests }: RsvpFormProps) {
                           ))}
                         </div>
                       </div>
-                    ) : (
-                      <p className="mt-6 rounded-xl border border-dashed border-[#12332c]/15 bg-white/50 px-4 py-4 text-center text-xs leading-relaxed text-[#4b5750]">
-                        One seat is reserved under your name. We look forward to
-                        seeing you.
-                      </p>
-                    )}
+                    ) : null}
+
+                    <div className="mt-6 rounded-xl border border-[#12332c]/10 bg-white/60 p-4">
+                      <label className="flex items-start gap-3 text-sm text-[#12332c]">
+                        <input
+                          type="checkbox"
+                          checked={sendToEmail}
+                          onChange={(event) => {
+                            const checked = event.target.checked
+                            setSendToEmail(checked)
+                            if (!checked) setEmail("")
+                          }}
+                          className="mt-0.5 size-4 rounded border-[#12332c]/25 accent-[#0d6157]"
+                        />
+                        <span>Send confirmation to my email</span>
+                      </label>
+
+                      {sendToEmail ? (
+                        <label className="mt-4 block">
+                          <span className={labelClass}>Email address</span>
+                          <input
+                            type="email"
+                            required={sendToEmail}
+                            autoComplete="email"
+                            value={email}
+                            onChange={(event) => setEmail(event.target.value)}
+                            className={`${fieldClass} mt-1.5`}
+                            placeholder="you@example.com"
+                          />
+                        </label>
+                      ) : null}
+                    </div>
                   </>
                 ) : (
                   <>
