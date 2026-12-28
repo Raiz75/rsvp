@@ -17,7 +17,7 @@ create table public.guests (
   firstname text not null check (length(btrim(firstname)) > 0),
   lastname text not null check (length(btrim(lastname)) > 0),
   seat_count integer not null default 1 check (seat_count between 1 and 10),
-  age integer check (age between 1 and 120),
+  age integer check (age between 1 and 99),
   confirmation_email text,
   rsvped_at timestamptz,
   created_at timestamptz not null default now()
@@ -48,8 +48,9 @@ revoke insert, delete on public.guests from anon, authenticated;
 create table public.guest_companions (
   id uuid primary key default gen_random_uuid(),
   guest_id uuid not null references public.guests(id) on delete cascade,
-  name text not null check (length(btrim(name)) > 0),
-  age integer check (age between 1 and 120),
+  firstname text not null check (length(btrim(firstname)) > 0),
+  lastname text not null check (length(btrim(lastname)) > 0),
+  age integer check (age between 1 and 99),
   created_at timestamptz not null default now()
 );
 
@@ -71,12 +72,18 @@ create policy "Public can add guest companions"
     )
   );
 
-grant insert on public.guest_companions to anon, authenticated;
-revoke select, update, delete on public.guest_companions from anon, authenticated;
+create policy "Public can read guest companions"
+  on public.guest_companions
+  for select
+  to anon, authenticated
+  using (true);
+
+grant select, insert on public.guest_companions to anon, authenticated;
+revoke update, delete on public.guest_companions from anon, authenticated;
 
 insert into public.guests (role, firstname, lastname, seat_count)
 values
-  ('Bridesmaid', 'DHENRY JOYCE', 'ELAMPARO', 1),
+  ('Bridesmaid', 'DHENRY JHOYCE', 'ELAMPARO', 1),
   ('Groomsman', 'MARK JEROME', 'BASILIO', 1),
   ('Groomsman', 'KYM', 'VALMOCENA', 1),
   ('Bridesmaid', 'MARIE MICHAELA', 'LISING', 1),

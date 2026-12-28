@@ -7,12 +7,14 @@ import { GuestPicker } from "@/components/guest-picker"
 import { markGuestRsvped, saveGuestCompanions, type Guest } from "@/lib/guests"
 
 type Companion = {
-  name: string
+  firstName: string
+  lastName: string
   age: string
 }
 
 const emptyCompanion: Companion = {
-  name: "",
+  firstName: "",
+  lastName: "",
   age: "",
 }
 
@@ -156,12 +158,9 @@ export function RsvpForm({ guests }: RsvpFormProps) {
                       key={index}
                       className="px-4 py-2.5 font-serif text-base"
                     >
-                      {companion.name}
-                      {companion.age ? (
-                        <span className="ml-2 font-sans text-xs text-[#4b5750]">
-                          ({companion.age})
-                        </span>
-                      ) : null}
+                      {[companion.firstName, companion.lastName]
+                        .filter(Boolean)
+                        .join(" ")}
                     </li>
                   ))}
                 </ul>
@@ -193,7 +192,10 @@ export function RsvpForm({ guests }: RsvpFormProps) {
                         email: sendToEmail ? email : undefined,
                         seats: guest.seats,
                         companions: companions.map((companion) => ({
-                          name: companion.name,
+                          name: [companion.firstName, companion.lastName]
+                            .filter(Boolean)
+                            .join(" ")
+                            .trim(),
                           age: companion.age ? Number(companion.age) : undefined,
                         })),
                         reservedAt: new Date().toISOString(),
@@ -225,7 +227,8 @@ export function RsvpForm({ guests }: RsvpFormProps) {
                   await saveGuestCompanions(
                     guest.id,
                     companions.map((companion) => ({
-                      name: companion.name,
+                      firstName: companion.firstName.trim(),
+                      lastName: companion.lastName.trim(),
                       age: companion.age ? Number(companion.age) : undefined,
                     }))
                   )
@@ -268,11 +271,11 @@ export function RsvpForm({ guests }: RsvpFormProps) {
                         <input
                           type="number"
                           min={1}
-                          max={120}
+                          max={99}
                           required
                           inputMode="numeric"
                           value={age}
-                          onChange={(event) => setAge(event.target.value)}
+                          onChange={(event) => setAge(event.target.value.slice(0, 2))}
                           className={`${fieldClass} mt-1.5 max-w-32`}
                           placeholder="Age"
                         />
@@ -288,7 +291,7 @@ export function RsvpForm({ guests }: RsvpFormProps) {
                         {guest.seats}
                       </p>
                       <p className="mt-1 text-[0.65rem] font-medium tracking-[0.2em] text-[#0d6157]/80 uppercase">
-                        {guest.seats === 1 ? "Seat" : "Seats"}
+                        {guest.seats === 1 ? "Seat" : "Seats"} exclusively for you
                       </p>
                       <p className="mt-3 text-[0.65rem] leading-relaxed tracking-[0.12em] text-[#4b5750] uppercase">
                         We appreciate your understanding in not bringing
@@ -299,13 +302,12 @@ export function RsvpForm({ guests }: RsvpFormProps) {
                     {companionCount > 0 ? (
                       <div className="mt-6">
                         <p className="text-[0.65rem] font-medium tracking-[0.3em] text-[#0d6157]/80 uppercase">
-                          {companionCount === 1 ? "Your guest" : "Your guests"}
+                          {companionCount === 1 ? "Additional Guest" : "Additional Guests"}
                         </p>
                         <p className="mt-1.5 text-xs leading-relaxed text-[#4b5750]">
-                          You have {guest.seats} seats in total. Please add the
-                          name{companionCount === 1 ? "" : "s"} of the{" "}
-                          {companionCount === 1 ? "person" : "people"} joining
-                          you.
+                          You have {guest.seats} seats in total. Please provide the
+                          details of the {companionCount === 1 ? "person" : "people"}{" "}
+                          accompanying you.
                         </p>
 
                         <div className="mt-4 space-y-5">
@@ -315,42 +317,71 @@ export function RsvpForm({ guests }: RsvpFormProps) {
                               className="rounded-xl border border-[#12332c]/10 bg-white/60 p-4"
                             >
                               <legend className="px-1 text-[0.6rem] font-medium tracking-[0.22em] text-[#0d6157]/80 uppercase">
-                                Guest {index + 2}
+                                {companionCount === 1
+                                  ? "Additional Guest"
+                                  : `Additional Guest ${index + 1}`}
                               </legend>
 
-                              <div className="mt-3 grid gap-3 sm:grid-cols-[1fr_7rem]">
+                              <div className="mt-3 grid gap-3 sm:grid-cols-2">
                                 <label className="block">
-                                  <span className={labelClass}>Name</span>
+                                  <span className={labelClass}>First Name</span>
                                   <input
                                     type="text"
                                     required
-                                    autoComplete="name"
-                                    value={companion.name}
+                                    autoComplete="given-name"
+                                    value={companion.firstName}
                                     onChange={(event) =>
-                                      updateCompanion(index, "name", event.target.value)
+                                      updateCompanion(
+                                        index,
+                                        "firstName",
+                                        event.target.value.toUpperCase()
+                                      )
                                     }
-                                    className={`${fieldClass} mt-1.5`}
-                                    placeholder="Full name"
+                                    className={`${fieldClass} mt-1.5 uppercase`}
+                                    placeholder="First name"
                                   />
                                 </label>
 
                                 <label className="block">
-                                  <span className={labelClass}>Age</span>
+                                  <span className={labelClass}>Last Name</span>
                                   <input
-                                    type="number"
-                                    min={1}
-                                    max={120}
+                                    type="text"
                                     required
-                                    inputMode="numeric"
-                                    value={companion.age}
+                                    autoComplete="family-name"
+                                    value={companion.lastName}
                                     onChange={(event) =>
-                                      updateCompanion(index, "age", event.target.value)
+                                      updateCompanion(
+                                        index,
+                                        "lastName",
+                                        event.target.value.toUpperCase()
+                                      )
                                     }
-                                    className={`${fieldClass} mt-1.5`}
-                                    placeholder="Age"
+                                    className={`${fieldClass} mt-1.5 uppercase`}
+                                    placeholder="Last name"
                                   />
                                 </label>
                               </div>
+
+                              <label className="mt-3 block max-w-32">
+                                <span className={labelClass}>Age</span>
+                                <input
+                                  type="number"
+                                  min={1}
+                                  max={99}
+                                  required
+                                  inputMode="numeric"
+                                  value={companion.age}
+                                  onChange={(event) =>
+                                    updateCompanion(
+                                      index,
+                                      "age",
+                                      event.target.value.slice(0, 2)
+                                    )
+                                  }
+                                  className={`${fieldClass} mt-1.5`}
+                                  placeholder="Age"
+                                />
+                              </label>
                             </fieldset>
                           ))}
                         </div>
@@ -381,6 +412,8 @@ export function RsvpForm({ guests }: RsvpFormProps) {
                             autoComplete="email"
                             value={email}
                             onChange={(event) => setEmail(event.target.value)}
+                            pattern="^[^\s@]+@[^\s@]+\.[^\s@]{2,}$"
+                            title="Please enter a valid email address (e.g. you@gmail.com)"
                             className={`${fieldClass} mt-1.5`}
                             placeholder="you@example.com"
                           />

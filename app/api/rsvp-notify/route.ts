@@ -76,10 +76,7 @@ export async function POST(request: Request) {
 
   const companionLines =
     companions.length > 0
-      ? companions.map(
-          (companion, index) =>
-            `${index + 1}. ${companion.name}${companion.age ? ` (Age: ${companion.age})` : ""}`
-        )
+      ? companions.map((companion, index) => `${index + 1}. ${companion.name}`)
       : []
 
   // Admin notification

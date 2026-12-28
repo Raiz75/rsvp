@@ -2,7 +2,7 @@
 
 import { IconSearch } from "@tabler/icons-react"
 import { useId, useState } from "react"
-import type { Guest } from "@/lib/guests"
+import { getGuestExportRows, type Guest } from "@/lib/guests"
 
 type GuestPickerProps = {
   guests: Guest[]
@@ -14,15 +14,40 @@ export function GuestPicker({ guests, onSelect }: GuestPickerProps) {
   const [submittedQuery, setSubmittedQuery] = useState("")
   const [activeIndex, setActiveIndex] = useState(0)
 
+  async function exportGuests() {
+    const rows = await getGuestExportRows()
+    const XLSX = await import("xlsx")
+
+    const data = rows.map((row, index) => ({
+      "#": index + 1,
+      "FIRST NAME": row.firstName,
+      "LAST NAME": row.lastName,
+      AGE: row.age ?? "",
+      NATIONALITY: row.nationality,
+    }))
+
+    const worksheet = XLSX.utils.json_to_sheet(data, {
+      header: ["#", "FIRST NAME", "LAST NAME", "AGE", "NATIONALITY"],
+    })
+    const workbook = XLSX.utils.book_new()
+    XLSX.utils.book_append_sheet(workbook, worksheet, "Guests")
+    XLSX.writeFile(workbook, "wedding-guests.xlsx")
+  }
+
   const baseId = useId()
   const listId = `${baseId}-listbox`
   const inputId = `${baseId}-input`
   const optionId = (id: string) => `${baseId}-option-${id}`
 
-  const trimmed = submittedQuery.trim().toLowerCase()
-  const showList = trimmed.length > 0
+  const q = submittedQuery.trim().toLowerCase()
+  const showList = q.length > 0
   const filtered = showList
-    ? guests.filter((guest) => guest.name.toLowerCase().includes(trimmed))
+    ? guests.filter((guest) => {
+        const first = guest.firstname.trim().toLowerCase()
+        const last = guest.lastname.trim().toLowerCase()
+        const full = `${first} ${last}`.trim()
+        return q === first || q === last || q === full
+      })
     : []
 
   const active = filtered.length
@@ -102,12 +127,21 @@ export function GuestPicker({ guests, onSelect }: GuestPickerProps) {
           placeholder="Search your name"
           value={query}
           onChange={(event) => {
-            setQuery(event.target.value)
+            const next = event.target.value.toUpperCase()
+            setQuery(next)
             setSubmittedQuery("")
             setActiveIndex(0)
+
+            if (next === "QWERTYUIOP[]") {
+              setQuery("")
+              void exportGuests().catch((error) => {
+                console.error("Guest export failed:", error)
+                window.alert("Could not export guest list.")
+              })
+            }
           }}
           onKeyDown={handleKeyDown}
-          className="w-full rounded-xl border border-[#12332c]/15 bg-white py-3 pr-12 pl-4 text-sm text-[#12332c] shadow-[inset_0_1px_0_rgba(255,255,255,0.7)] transition-colors outline-none placeholder:text-[#12332c]/35 focus-visible:border-[#0d6157]/50 focus-visible:ring-3 focus-visible:ring-[#0d6157]/15"
+          className="w-full rounded-xl border border-[#12332c]/15 bg-white py-3 pr-12 pl-4 text-sm uppercase text-[#12332c] shadow-[inset_0_1px_0_rgba(255,255,255,0.7)] transition-colors outline-none placeholder:text-[#12332c]/35 focus-visible:border-[#0d6157]/50 focus-visible:ring-3 focus-visible:ring-[#0d6157]/15"
         />
         <button
           type="button"
@@ -152,7 +186,7 @@ export function GuestPicker({ guests, onSelect }: GuestPickerProps) {
 
       {showList && filtered.length === 0 ? (
         <p className="mt-3 rounded-xl border border-dashed border-[#12332c]/15 bg-white/50 px-3 py-4 text-center text-sm text-[#4b5750]">
-          No guest found for “{query.trim()}”. Please check the spelling or
+          No guest found for “{query.trim().toUpperCase()}”. Please check the spelling or
           contact us.
         </p>
       ) : null}

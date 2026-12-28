@@ -844,12 +844,6 @@ export default async function Page() {
             </h2>
             <div className="reveal-line mx-auto mt-6 h-px w-16 bg-gradient-to-r from-transparent via-[#a8874a]/60 to-transparent" />
             <p className="mt-6 text-sm leading-relaxed text-[#4b5750]">
-              Because we are keeping our celebration intimate, we have
-              reserved seats exclusively for you. We appreciate your
-              understanding in not bringing additional guests beyond your
-              reserved seat/s.
-            </p>
-            <p className="mt-4 text-sm leading-relaxed text-[#4b5750]">
               Please confirm your attendance on or before{" "}
               <span className="font-medium text-[#12332c]">
                 January 7, 2027
@@ -859,6 +853,16 @@ export default async function Page() {
           </div>
 
           <RsvpForm guests={guests} />
+
+          <p className="mt-6 text-sm leading-relaxed text-[#4b5750]">
+            Because we are keeping our celebration intimate, seats are
+            strictly limited.
+          </p>
+          <p className="mt-4 text-sm leading-relaxed text-[#4b5750]">
+            Having you with us to celebrate our love and commitment is the
+            only gift we ask for. Your presence, prayers, and warm wishes
+            are truly the greatest blessing we could receive.
+          </p>
 
           <p className="mt-5 text-[0.65rem] leading-relaxed tracking-[0.08em] text-[#12332c]/45">
             You may also reach us at {wedding.contact.mack} (Mack) or{" "}
