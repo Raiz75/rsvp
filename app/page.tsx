@@ -29,7 +29,7 @@ const wedding = {
   time: "1:00 PM",
   ceremony: {
     venue: "San Roque Chapel",
-    address: "Subic Bay Freeport Zone, Olongapo City, Zambales",
+    address: "Dewey Avenue, Subic Bay Freeport Zone, Olongapo City, Zambales",
   },
   reception: {
     venue: "Subic Yacht Cruise",
@@ -44,7 +44,7 @@ const wedding = {
 
 const details = [
   { label: "Date", value: wedding.date },
-  { label: "Time", value: "1:00 PM in the afternoon" },
+  { label: "Time", value: "one o'clock in the afternoon" },
 ]
 
 const principalSponsors = [
@@ -89,10 +89,11 @@ type VenueCardProps = {
   name: string
   company?: string
   address: string
-  mapSrc: string
+  mapSrc?: string
   directionsUrl: string
   children?: ReactNode
   layout?: "vertical" | "horizontal"
+  showDirections?: boolean
 }
 
 function VenueCard({
@@ -105,8 +106,10 @@ function VenueCard({
   directionsUrl,
   children,
   layout = "vertical",
+  showDirections = true,
 }: VenueCardProps) {
-  const isHorizontal = layout === "horizontal"
+  const hasMap = Boolean(mapSrc)
+  const isHorizontal = layout === "horizontal" && hasMap
 
   return (
     <article
@@ -114,22 +117,24 @@ function VenueCard({
         isHorizontal ? "grid md:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)]" : "flex flex-col"
       }`}
     >
-      <div
-        className={`relative w-full bg-[#f3f0e6] ${
-          isHorizontal
-            ? "min-h-[18rem] border-b border-[#12332c]/10 md:min-h-full md:border-r md:border-b-0"
-            : "aspect-[16/10] border-b border-[#12332c]/10"
-        }`}
-      >
-        <iframe
-          title={`Map to ${name}`}
-          src={mapSrc}
-          className="absolute inset-0 h-full w-full border-0"
-          loading="lazy"
-          referrerPolicy="no-referrer-when-downgrade"
-          allowFullScreen
-        />
-      </div>
+      {hasMap ? (
+        <div
+          className={`relative w-full bg-[#f3f0e6] ${
+            isHorizontal
+              ? "min-h-[18rem] border-b border-[#12332c]/10 md:min-h-full md:border-r md:border-b-0"
+              : "aspect-[16/10] border-b border-[#12332c]/10"
+          }`}
+        >
+          <iframe
+            title={`Map to ${name}`}
+            src={mapSrc}
+            className="absolute inset-0 h-full w-full border-0"
+            loading="lazy"
+            referrerPolicy="no-referrer-when-downgrade"
+            allowFullScreen
+          />
+        </div>
+      ) : null}
 
       <div className="flex flex-1 flex-col p-6 sm:p-7">
         <div className="flex items-start gap-4">
@@ -151,7 +156,7 @@ function VenueCard({
             <p className="text-[0.65rem] font-medium tracking-[0.3em] text-[#0d6157]/75 uppercase">
               {eyebrow}
             </p>
-            <h3 className="mt-2 font-serif text-2xl leading-tight text-[#12332c]">
+            <h3 className="mt-2 font-serif text-2xl leading-tight text-[#046307]">
               {name}
             </h3>
             {company ? (
@@ -167,21 +172,23 @@ function VenueCard({
 
         {children ? <div className="mt-6">{children}</div> : null}
 
-        <div className="mt-auto pt-6">
-          <a
-            href={directionsUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex w-fit items-center gap-2 rounded-full border border-[#12332c]/15 px-5 py-2.5 text-[0.65rem] font-medium tracking-[0.2em] text-[#0d6157] uppercase transition-colors outline-none hover:border-[#0d6157]/40 hover:bg-[#0d6157]/5 focus-visible:ring-3 focus-visible:ring-[#0d6157]/25"
-          >
-            Directions
-            <IconArrowUpRight
-              aria-hidden="true"
-              className="size-3.5"
-              stroke={2}
-            />
-          </a>
-        </div>
+        {showDirections ? (
+          <div className="mt-auto pt-6">
+            <a
+              href={directionsUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex w-fit items-center gap-2 rounded-full border border-[#12332c]/15 px-5 py-2.5 text-[0.65rem] font-medium tracking-[0.2em] text-[#0d6157] uppercase transition-colors outline-none hover:border-[#0d6157]/40 hover:bg-[#0d6157]/5 focus-visible:ring-3 focus-visible:ring-[#0d6157]/25"
+            >
+              Directions
+              <IconArrowUpRight
+                aria-hidden="true"
+                className="size-3.5"
+                stroke={2}
+              />
+            </a>
+          </div>
+        ) : null}
       </div>
     </article>
   )
@@ -205,7 +212,7 @@ function SectionHeading({
       <p className="text-[0.7rem] font-medium tracking-[0.4em] text-[#0d6157]/80 uppercase">
         {eyebrow}
       </p>
-      <h2 className="mt-4 font-serif text-4xl font-normal text-balance text-[#12332c] sm:text-5xl">
+      <h2 className="mt-4 font-dancing text-4xl font-normal text-balance text-[#046307] sm:text-5xl">
         {title}
       </h2>
       <div
@@ -220,14 +227,6 @@ export default async function Page() {
     console.error("Failed to load guests:", error)
     return []
   })
-
-  const ceremonyMapSrc = `https://maps.google.com/maps?q=${encodeURIComponent(
-    `${wedding.ceremony.venue}, ${wedding.ceremony.address}`
-  )}&output=embed`
-
-  const receptionMapSrc = `https://maps.google.com/maps?q=${encodeURIComponent(
-    `${wedding.reception.venue}, ${wedding.reception.address}`
-  )}&output=embed`
 
   const ceremonyDirectionsUrl = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(
     `${wedding.ceremony.venue}, ${wedding.ceremony.address}`
@@ -252,11 +251,11 @@ export default async function Page() {
         </div>
 
         <div className="flex w-full max-w-2xl flex-col items-center md:translate-x-[8%]">
-          <p className="animate-in text-[0.7rem] font-medium tracking-[0.45em] text-[#0d6157]/80 uppercase duration-700 fade-in slide-in-from-bottom-2 motion-reduce:animate-none">
-            The Wedding of
+          <p className="animate-in text-[0.8rem] font-medium tracking-[0.45em] text-[#046307] uppercase duration-700 fade-in slide-in-from-bottom-2 motion-reduce:animate-none sm:text-[0.85rem]">
+            You're Invited to The Wedding of
           </p>
 
-          <h1 className="mt-6 font-serif text-5xl font-normal tracking-tight text-balance text-[#12332c] sm:text-6xl md:text-7xl">
+          <h1 className="mt-6 font-tangerine text-5xl font-normal tracking-tight text-balance text-[#046307] sm:text-6xl md:text-7xl">
             <span className="hero-word" style={{ animationDelay: "150ms" }}>
               Mack
             </span>{" "}
@@ -304,13 +303,20 @@ export default async function Page() {
 
           <div className="slide-right text-center">
             <p className="text-[0.7rem] font-medium tracking-[0.4em] text-[#0d6157]/80 uppercase">
-              Our Invitation
+              
             </p>
+            <Image
+              src="/assets/mr27.png"
+              alt="Mack and Rolaine monogram"
+              width={160}
+              height={160}
+              className="mx-auto mt-4 h-auto w-28 sm:w-36"
+            />
             <h2
               id="story-heading"
-              className="mt-4 font-serif text-4xl font-normal text-balance text-[#12332c] sm:text-5xl"
+              className="mt-4 text-sm leading-relaxed text-[#4b5750]"
             >
-              With praise to God and with the blessings of our parents,
+              With praise to God, and with the blessings of our parents,
             </h2>
             <div className="reveal-line mx-auto mt-6 h-px w-16 bg-gradient-to-r from-transparent via-[#a8874a]/60 to-transparent" />
 
@@ -334,12 +340,17 @@ export default async function Page() {
             </div>
 
             <p className="mt-8 text-sm leading-relaxed text-[#4b5750]">
-              it is with great joy that we request the honour of your presence
-              in the celebration of our love and commitment as we unite in Holy
-              Matrimony.
+              it is with great joy that we,
             </p>
-            <p className="mt-6 font-serif text-lg text-[#0d6157] italic">
-              Mack Aldrin I. Bautista &amp; Rolaine Ann B. Ingalla
+            <p className="mt-6 font-montecarlo text-[1.65rem] font-normal text-[#046307] min-[390px]:text-3xl sm:text-4xl md:text-5xl">
+              <span className="block whitespace-nowrap">Mack Aldrin I. Bautista</span>
+              <span className="block font-tangerine">&amp;</span>
+              <span className="block whitespace-nowrap">Rolaine Ann B. Ingalla</span>
+            </p>
+            <p className="mt-8 text-sm leading-relaxed text-[#4b5750]">
+              request the honour of your presence
+              in the celebration of <br></br> our love and commitment as we unite in Holy
+              Matrimony.
             </p>
           </div>
         </div>
@@ -352,7 +363,7 @@ export default async function Page() {
       >
         <div className="mx-auto w-full max-w-4xl">
           <div className="slide-left text-center">
-            <SectionHeading eyebrow="When & Where" title="The Celebration" />
+            <SectionHeading eyebrow="" title="The Celebration" />
           </div>
 
           <dl className="reveal-stagger mt-12 grid gap-10 text-center sm:grid-cols-2 sm:gap-0 sm:divide-x sm:divide-[#12332c]/10">
@@ -368,32 +379,42 @@ export default async function Page() {
             ))}
           </dl>
 
-          <div className="mt-12 grid gap-6 lg:grid-cols-2">
-            <VenueCard
-              kind="ceremony"
-              eyebrow="Ceremony"
-              name={wedding.ceremony.venue}
-              address={wedding.ceremony.address}
-              mapSrc={ceremonyMapSrc}
-              directionsUrl={ceremonyDirectionsUrl}
-            />
+          <div className="mt-12 grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-stretch">
+            <div className="grid gap-6">
+              <VenueCard
+                kind="ceremony"
+                eyebrow="Ceremony"
+                name={wedding.ceremony.venue}
+                address={wedding.ceremony.address}
+                directionsUrl={ceremonyDirectionsUrl}
+              />
 
-            <VenueCard
-              kind="reception"
-              eyebrow="Reception to Follow"
-              name={wedding.reception.venue}
-              company={wedding.reception.company}
-              address={wedding.reception.address}
-              mapSrc={receptionMapSrc}
-              directionsUrl={receptionDirectionsUrl}
-            />
+              <VenueCard
+                kind="reception"
+                eyebrow="Reception"
+                name={wedding.reception.venue}
+                company={wedding.reception.company}
+                address={wedding.reception.address}
+                directionsUrl={receptionDirectionsUrl}
+              />
+            </div>
+
+            <div className="relative mx-auto min-h-[28rem] w-full sm:min-h-[32rem] lg:min-h-0 lg:max-w-none">
+              <Image
+                src="/assets/church-yacht.png"
+                alt="Church and yacht illustration"
+                fill
+                className="object-contain object-center"
+                sizes="(min-width: 1024px) 22rem, 100vw"
+              />
+            </div>
           </div>
         </div>
       </section>
 
       <div className="relative h-[44svh] w-full overflow-hidden border-y border-[#12332c]/10 sm:h-[62svh]">
         <Image
-          src="/assets/img2.jpg"
+          src="/assets/boat-recep.jpg"
           alt=""
           fill
           sizes="100vw"
@@ -408,12 +429,9 @@ export default async function Page() {
       >
         <div className="mx-auto w-full max-w-5xl">
           <div className="text-center">
-            <p className="text-[0.7rem] font-medium tracking-[0.4em] text-[#0d6157]/80 uppercase">
-              The Finer Details
-            </p>
             <h2
               id="finer-details-heading"
-              className="mt-4 font-serif text-4xl font-normal text-[#12332c] sm:text-5xl"
+              className="mt-4 font-dancing text-4xl font-normal text-[#046307] sm:text-5xl"
             >
               Dress Code
             </h2>
@@ -423,17 +441,13 @@ export default async function Page() {
           <div className="mt-12">
             <div className="rounded-2xl border border-[#12332c]/10 bg-[#f8f6f0] p-7 sm:p-8">
               <div>
-                <p className="text-[0.65rem] font-medium tracking-[0.3em] text-[#0d6157]/75 uppercase">
-                  Dress Code
-                </p>
-
-                <div className="mt-6 overflow-hidden rounded-2xl border border-[#12332c]/10 bg-[#f8f6f0]">
+                <div className="overflow-hidden rounded-2xl border border-[#12332c]/10 bg-[#f8f6f0]">
                   <div className="grid items-stretch gap-0 md:grid-cols-[minmax(0,17rem)_1fr]">
                     <div className="relative bg-[#efe8da]">
                       <div className="absolute inset-x-0 top-0 h-16 bg-gradient-to-b from-[#a8874a]/10 to-transparent" />
                       <Image
-                        src="/assets/ninong-ninang.png"
-                        alt="Ninong and Ninang attire illustration"
+                        src="/assets/barongtagalog-gown-removebg.png"
+                        alt="Barong Tagalog and gown attire illustration"
                         width={768}
                         height={1376}
                         className="mx-auto h-full max-h-[26rem] w-full object-contain object-bottom px-6 pt-6"
@@ -441,7 +455,7 @@ export default async function Page() {
                     </div>
 
                     <div className="flex flex-col justify-center px-6 py-7 sm:px-8">
-                      <p className="text-[0.6rem] font-medium tracking-[0.28em] text-[#a8874a] uppercase">
+                      <p className="text-2xl font-medium tracking-[0.28em] text-[#a8874a] uppercase">
                         Principal Sponsors
                       </p>
                       <div className="mt-5 grid gap-5 sm:grid-cols-2">
@@ -449,7 +463,9 @@ export default async function Page() {
                           <p className="font-serif text-2xl text-[#12332c]">Ninong</p>
                           <div className="mt-2 h-px w-10 bg-[#a8874a]/40" />
                           <p className="mt-3 text-sm leading-relaxed text-[#4b5750]">
-                            Cream-colored Barong Tagalog &amp; Black Slacks
+                            Cream-colored Barong Tagalog &amp;
+                            <br />
+                            Black Slacks
                           </p>
                         </div>
                         <div>
@@ -460,44 +476,77 @@ export default async function Page() {
                           </p>
                         </div>
                       </div>
+                    </div>
+                  </div>
 
-                      <div className="mt-6 border-t border-[#12332c]/10 pt-5">
-                        <div className="grid gap-6 md:grid-cols-[1fr_auto] md:items-end">
+                  <div className="border-t border-[#12332c]/10">
+                    <div className="grid items-stretch gap-0 md:grid-cols-[minmax(0,17rem)_1fr]">
+                      <div className="relative bg-[#efe8da]">
+                        <div className="absolute inset-x-0 top-0 h-16 bg-gradient-to-b from-[#a8874a]/10 to-transparent" />
+                        <Image
+                          src="/assets/longsleeve-gown-removebg.png"
+                          alt="Long sleeve and gown attire illustration"
+                          width={768}
+                          height={1376}
+                          className="mx-auto h-full max-h-[26rem] w-full object-contain object-bottom px-6 pt-6"
+                        />
+                      </div>
+
+                      <div className="flex flex-col justify-center px-6 py-7 sm:px-8">
+                        <p className="text-2xl font-medium tracking-[0.28em] text-[#a8874a] uppercase">Mga Abay</p>
+                        <div className="mt-5 grid gap-5 sm:grid-cols-2">
                           <div>
-                            <p className="font-serif text-lg text-[#12332c]">Guests</p>
-                            <p className="mt-2 text-sm leading-relaxed text-[#4b5750]">
-                              Please come in your best &amp; most comfortable formal
-                              attire in any of our wedding colors.
-                            </p>
-                            <p className="mt-3 text-[0.68rem] leading-relaxed tracking-[0.08em] text-[#12332c]/60 uppercase">
-                              Note: Kindly refrain from wearing white or ivory.
+                            <p className="font-serif text-2xl text-[#12332c]">Bridesmaids</p>
+                            <div className="mt-2 h-px w-10 bg-[#a8874a]/40" />
+                            <p className="mt-3 text-sm leading-relaxed text-[#4b5750]">
+                              Emerald green floor-length gown
                             </p>
                           </div>
+                          <div>
+                            <p className="font-serif text-2xl text-[#12332c]">Groomsmen</p>
+                            <div className="mt-2 h-px w-10 bg-[#a8874a]/40" />
+                            <p className="mt-3 text-sm leading-relaxed text-[#4b5750]">
+                              White Long Sleeve Polo &amp; Black Slacks
+                            </p>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
 
-                          <div className="md:justify-self-end">
-                            <p className="text-[0.6rem] font-medium tracking-[0.24em] text-[#12332c]/45 uppercase">
-                              Wedding Colors
-                            </p>
-                            <div className="mt-3 flex flex-nowrap gap-4 md:justify-end">
-                              {[
-                                { name: "Rust", color: "#9E6014" },
-                                { name: "Blush", color: "#F4D4B7" },
-                                { name: "Sand", color: "#CFB890" },
-                                { name: "Taupe", color: "#AB9A93" },
-                              ].map((swatch) => (
-                                <div key={swatch.name} className="flex flex-col items-center gap-2">
-                                  <span
-                                    className="size-9 rounded-full border border-[#12332c]/15 shadow-[inset_0_1px_0_rgba(255,255,255,0.65)]"
-                                    style={{ backgroundColor: swatch.color }}
-                                    aria-hidden="true"
-                                  />
-                                  <span className="text-[0.52rem] tracking-[0.12em] text-[#4b5750] uppercase">
-                                    {swatch.name}
-                                  </span>
-                                </div>
-                              ))}
+                  <div className="border-t border-[#12332c]/10 px-6 py-7 sm:px-8">
+                    <div className="grid gap-6 md:grid-cols-[1fr_auto] md:items-end">
+                      <div>
+                        <p className="text-2xl font-medium tracking-[0.28em] text-[#a8874a] uppercase">Guests</p>
+                        <p className="mt-2 text-sm leading-relaxed text-[#4b5750]">
+                          Please come in your best &amp; most comfortable formal
+                          attire in any of our wedding colors.
+                        </p>
+                        <p className="mt-3 text-[0.68rem] italic leading-relaxed tracking-[0.08em] text-[#4b5750] uppercase">
+                          Note: Kindly refrain from wearing white or ivory.
+                        </p>
+                      </div>
+
+                      <div className="md:justify-self-end">
+                        <p className="text-[0.6rem] font-medium tracking-[0.24em] text-[#12332c]/45 uppercase">
+                          Wedding Colors
+                        </p>
+                        <div className="mt-3 flex flex-nowrap gap-4 md:justify-end">
+                          {[
+                            { name: "Rust", color: "#9E6014" },
+                            { name: "Taupe", color: "#af8647" },
+                            { name: "Blush", color: "#d4a759" },
+                            { name: "Sand", color: "#9e8f76" },
+                            
+                          ].map((swatch) => (
+                            <div key={swatch.name} className="flex flex-col items-center">
+                              <span
+                                className="size-9 rounded-full border border-[#12332c]/15 shadow-[inset_0_1px_0_rgba(255,255,255,0.65)]"
+                                style={{ backgroundColor: swatch.color }}
+                                aria-hidden="true"
+                              />
                             </div>
-                          </div>
+                          ))}
                         </div>
                       </div>
                     </div>
@@ -514,20 +563,6 @@ export default async function Page() {
                   only gift we ask for. Your presence, prayers, and warm wishes
                   are truly the greatest blessing we could receive.
                 </p>
-
-                <p className="mt-8 text-[0.65rem] font-medium tracking-[0.3em] text-[#0d6157]/75 uppercase">
-                  Contact
-                </p>
-                <p className="mt-4 text-sm leading-relaxed text-[#4b5750]">
-                  You may message us on our social media accounts or reach us
-                  through our mobile numbers:
-                </p>
-                <p className="mt-3 font-serif text-base text-[#12332c]">
-                  Mack &mdash; {wedding.contact.mack}
-                </p>
-                <p className="mt-1 font-serif text-base text-[#12332c]">
-                  Rolaine &mdash; {wedding.contact.rolaine}
-                </p>
               </div>
             </div>
           </div>
@@ -537,55 +572,83 @@ export default async function Page() {
       <section
         id="timeline"
         aria-labelledby="timeline-heading"
-        className="border-t border-[#12332c]/10 bg-[#f8f6f0] px-safe py-20 sm:py-28"
+        className="overflow-hidden border-t border-[#12332c]/10 bg-[#f8f6f0] px-safe py-20 sm:py-28"
       >
         <div className="mx-auto w-full max-w-4xl">
           <div className="text-center">
-            <p className="text-[0.7rem] font-medium tracking-[0.4em] text-[#0d6157]/80 uppercase">
-              The Other Details
-            </p>
-            <h2
-              id="timeline-heading"
-              className="mt-4 font-serif text-4xl font-normal text-[#12332c] sm:text-5xl"
-            >
-              Our Special Day
-            </h2>
+            <div className="mt-4 flex flex-wrap items-baseline justify-center gap-x-3 gap-y-1">
+              <h2
+                id="timeline-heading"
+                className="font-dancing text-4xl font-normal text-[#046307] sm:text-5xl"
+              >
+                Our Special Day
+              </h2>
+              <p className="font-overlock-sc text-4xl font-normal text-[#046307] sm:text-5xl">
+                Timeline
+              </p>
+            </div>
             <div className="reveal-line mx-auto mt-6 h-px w-16 bg-gradient-to-r from-transparent via-[#a8874a]/60 to-transparent" />
           </div>
 
-          <div className="mx-auto mt-14 max-w-2xl">
-            <p className="text-center text-[0.65rem] font-medium tracking-[0.3em] text-[#0d6157]/75 uppercase">
-              Timeline
-            </p>
-            <ol className="relative mt-10">
-              <div
-                className="absolute top-2 bottom-2 left-[4.5rem] w-px bg-gradient-to-b from-[#a8874a]/50 via-[#a8874a]/20 to-transparent"
-                aria-hidden="true"
-              />
-              {timeline.map((item, index) => (
-                <li
-                  key={item.event}
-                  className="relative grid grid-cols-[4.25rem_1fr] gap-7 pb-7 last:pb-0"
-                >
-                  <div className="pt-0.5 text-right">
-                    <span className="font-serif text-sm text-[#a8874a]">
-                      {item.time}
-                    </span>
-                  </div>
-                  <div className="relative pl-2">
-                    <span
-                      className="absolute top-1.5 -left-[1.45rem] flex size-3 items-center justify-center rounded-full border border-[#a8874a]/60 bg-[#f8f6f0]"
-                      aria-hidden="true"
-                    >
-                      <span className="size-1 rounded-full bg-[#a8874a]" />
-                    </span>
-                    <p className="text-[0.6rem] font-medium tracking-[0.2em] text-[#12332c]/35 uppercase">
-                      {String(index + 1).padStart(2, "0")}
-                    </p>
-                    <p className="mt-1 text-sm leading-relaxed text-[#12332c] sm:text-[0.95rem]">
-                      {item.event}
-                    </p>
-                  </div>
+          <div className="relative mx-auto mt-14 max-w-2xl">
+            <Image
+              src="/assets/1x1%20church-removebg.png"
+              alt=""
+              width={220}
+              height={260}
+              className="pointer-events-none absolute hidden sm:block left-16 top-0 h-auto w-24 opacity-90 sm:left-16 sm:top-0 sm:w-36 md:left-12 md:w-44"
+            />
+            <Image
+              src="/assets/1x1%20rings-removebg.png"
+              alt=""
+              width={160}
+              height={160}
+              className="pointer-events-none absolute hidden sm:block right-20 top-1 h-auto w-14 opacity-90 sm:right-24 sm:top-1 sm:w-20 md:right-24 md:w-24"
+            />
+            <Image
+              src="/assets/1x1%20dance-removebg.png"
+              alt=""
+              width={220}
+              height={260}
+              className="pointer-events-none absolute hidden sm:block left-8 top-40 h-auto w-24 opacity-90 sm:left-0 sm:top-44 sm:w-36 md:-left-2 md:w-44"
+            />
+            <Image
+              src="/assets/1x1%20yacht-removebg.png"
+              alt=""
+              width={220}
+              height={260}
+              className="pointer-events-none absolute hidden sm:block right-8 top-24 h-auto w-24 opacity-90 sm:right-0 sm:top-28 sm:w-36 md:-right-2 md:w-44"
+            />
+            <Image
+              src="/assets/1x1%20cheers-removebg.png"
+              alt=""
+              width={160}
+              height={160}
+              className="pointer-events-none absolute hidden sm:block right-24 top-60 h-auto w-16 opacity-90 sm:right-24 sm:top-64 sm:w-24 md:right-24 md:w-28"
+            />
+            <Image
+              src="/assets/1x1%20plates-removebg.png"
+              alt=""
+              width={220}
+              height={260}
+              className="pointer-events-none absolute hidden sm:block left-24 top-[23rem] h-auto w-24 opacity-90 sm:left-24 sm:top-[24rem] sm:w-36 md:left-20 md:w-44"
+            />
+            <Image
+              src="/assets/1x1%20cake-removebg.png"
+              alt=""
+              width={220}
+              height={260}
+              className="pointer-events-none absolute hidden sm:block right-20 top-[23rem] h-auto w-24 opacity-90 sm:right-20 sm:top-[24rem] sm:w-36 md:right-16 md:w-44"
+            />
+            <ol className="space-y-7">
+              {timeline.map((item) => (
+                <li key={item.event} className="text-center">
+                  <p className="font-serif text-sm text-[#a8874a] sm:text-base">
+                    {item.time}
+                  </p>
+                  <p className="mt-1 text-sm leading-relaxed text-[#12332c] sm:text-[0.95rem]">
+                    {item.event}
+                  </p>
                 </li>
               ))}
             </ol>
@@ -600,12 +663,9 @@ export default async function Page() {
       >
         <div className="mx-auto w-full max-w-5xl">
           <div className="text-center">
-            <p className="text-[0.7rem] font-medium tracking-[0.4em] text-[#0d6157]/80 uppercase">
-              Where to Stay
-            </p>
             <h2
               id="accommodation-heading"
-              className="mt-4 font-serif text-4xl font-normal text-[#12332c] sm:text-5xl"
+              className="mt-4 font-dancing text-4xl font-normal text-[#046307] sm:text-5xl"
             >
               Accommodation
             </h2>
@@ -614,28 +674,25 @@ export default async function Page() {
 
           <div className="mx-auto mt-14 max-w-5xl">
             <p className="font-serif text-3xl leading-tight text-[#12332c] sm:text-4xl">
-              Stay a little longer by the bay.
+              Stay by the bay
             </p>
-            <p className="mt-5 max-w-2xl text-sm leading-relaxed text-[#4b5750]">
-              If you are looking for somewhere to spend the night, there are
-              plenty of reasonably priced hotels around Subic Bay Freeport Zone
-              and nearby areas.
+            <p className="mt-5 text-sm leading-relaxed text-[#4b5750]">
+              If you are looking for somewhere to spend the night, there are plenty of reasonably priced hotels around Subic Bay Freeport Zone and nearby areas.
             </p>
 
             <div className="mt-10">
               <VenueCard
                 kind="accommodation"
-                eyebrow="Beachfront Stay"
+                eyebrow=""
                 name="Suzuki Beach Hotel"
-                address="Subic Bay Freeport Zone, Olongapo, Zambales"
-                mapSrc={`https://maps.google.com/maps?q=${encodeURIComponent("Suzuki Beach Hotel, Subic Bay Freeport Zone, Olongapo, Zambales")}&output=embed`}
+                address="Olongapo City, Zambales"
                 directionsUrl={`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent("Suzuki Beach Hotel, Subic Bay Freeport Zone, Olongapo, Zambales")}`}
-                layout="horizontal"
+                showDirections={false}
               >
                 <p className="text-sm leading-relaxed text-[#4b5750]">
-                  For a beachfront stay, we have special tie-up rates. You may
+                  For a beachfront stay, we have special tie-up rates at Suzuki Beach Hotel. You may
                   avail of the discounted rates by simply messaging their official
-                  Facebook page and using the code below upon booking.
+                  Facebook page and using the booking code below upon booking.
                 </p>
 
                 <div className="mt-5 flex flex-wrap items-center gap-3">
@@ -643,6 +700,9 @@ export default async function Page() {
                     Booking Code
                   </p>
                   <CopyCode value="MR27WEDDING" />
+                  <p className="mt-2 w-full text-[0.6rem] font-medium tracking-[0.2em] text-[#12332c]/45 uppercase">
+                    Links
+                  </p>
                   <a
                     href="https://www.facebook.com/SuzukiBeachHotel"
                     target="_blank"
@@ -650,6 +710,15 @@ export default async function Page() {
                     className="inline-flex items-center gap-2 rounded-full border border-[#12332c]/15 px-4 py-2.5 text-[0.65rem] font-medium tracking-[0.16em] text-[#0d6157] uppercase transition-colors hover:border-[#0d6157]/40 hover:bg-[#0d6157]/5 focus-visible:ring-3 focus-visible:ring-[#0d6157]/25 outline-none"
                   >
                     Facebook Page
+                    <IconArrowUpRight aria-hidden="true" className="size-3.5" stroke={2} />
+                  </a>
+                  <a
+                    href={`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent("Suzuki Beach Hotel, Subic Bay Freeport Zone, Olongapo, Zambales")}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-2 rounded-full border border-[#12332c]/15 px-4 py-2.5 text-[0.65rem] font-medium tracking-[0.16em] text-[#0d6157] uppercase transition-colors hover:border-[#0d6157]/40 hover:bg-[#0d6157]/5 focus-visible:ring-3 focus-visible:ring-[#0d6157]/25 outline-none"
+                  >
+                    Directions
                     <IconArrowUpRight aria-hidden="true" className="size-3.5" stroke={2} />
                   </a>
                 </div>
@@ -666,12 +735,9 @@ export default async function Page() {
       >
         <div className="mx-auto w-full max-w-5xl">
           <div className="text-center">
-            <p className="text-[0.7rem] font-medium tracking-[0.4em] text-[#0d6157]/80 uppercase">
-              Our Beloved
-            </p>
             <h2
               id="entourage-heading"
-              className="mt-4 font-serif text-4xl font-normal text-[#12332c] sm:text-5xl"
+              className="mt-4 font-dancing text-4xl font-normal text-[#046307] sm:text-5xl"
             >
               The Entourage
             </h2>
@@ -679,10 +745,10 @@ export default async function Page() {
           </div>
 
           <div className="mt-12 rounded-2xl border border-[#12332c]/10 bg-[#f8f6f0] p-7 sm:p-8">
-            <h3 className="text-center text-[0.65rem] font-medium tracking-[0.35em] text-[#0d6157]/80 uppercase">
+            <h3 className="text-center text-2xl font-medium tracking-[0.28em] text-[#a8874a] uppercase">
               Principal Sponsors
             </h3>
-            <p className="mx-auto mt-3 max-w-2xl text-center text-sm leading-relaxed text-[#4b5750]">
+            <p className="mx-auto mt-3 max-w-2xl text-center font-meie-script text-lg leading-relaxed text-[#4b5750]">
               To bless our union and stand as witnesses to our commitment.
             </p>
             <ul className="mt-6 grid gap-x-8 gap-y-3 sm:grid-cols-2">
@@ -697,45 +763,41 @@ export default async function Page() {
             </ul>
 
             <div className="mt-10 border-t border-[#12332c]/10 pt-8">
-              <p className="mx-auto max-w-2xl text-center text-sm leading-relaxed text-[#4b5750]">
+              <p className="mx-auto max-w-2xl text-center font-meie-script text-lg leading-relaxed text-[#4b5750]">
                 To safeguard our sacred symbols and stand beside us as God unites our lives.
               </p>
               <div className="mt-8 grid gap-8 sm:grid-cols-2">
                 <div className="space-y-6 text-center">
                   <div>
-                    <h3 className="text-[0.65rem] font-medium tracking-[0.35em] text-[#0d6157]/80 uppercase">
+                    <h3 className="font-serif text-2xl text-[#a8874a]">
                       Best Man
                     </h3>
                     <p className="mt-4 font-serif text-lg text-[#12332c]">
                       Jules Diellen Mercado
                     </p>
-                  </div>
-                  <div>
-                    <h3 className="text-[0.65rem] font-medium tracking-[0.35em] text-[#0d6157]/80 uppercase">
+                    <h3 className="mt-2 text-[0.65rem] font-medium tracking-[0.35em] text-[#0d6157]/80 uppercase">
                       Ring Bearer
                     </h3>
                   </div>
                 </div>
 
-                <div className="space-y-6 text-center">
+                <div className="text-center">
                   <div>
-                    <h3 className="text-[0.65rem] font-medium tracking-[0.35em] text-[#0d6157]/80 uppercase">
+                    <h3 className="font-serif text-2xl text-[#a8874a]">
                       Maids of Honor
                     </h3>
                     <p className="mt-4 font-serif text-lg text-[#12332c]">
                       Angelica Matic
                     </p>
                   </div>
-                  <div>
+                  <div className="mt-2">
                     <h3 className="text-[0.65rem] font-medium tracking-[0.35em] text-[#0d6157]/80 uppercase">
                       Bible Bearer
                     </h3>
-                    <p className="mt-4 font-serif text-lg text-[#12332c]">
+                    <p className="mt-8 font-serif text-lg text-[#12332c]">
                       Angelica Viola
                     </p>
-                  </div>
-                  <div>
-                    <h3 className="text-[0.65rem] font-medium tracking-[0.35em] text-[#0d6157]/80 uppercase">
+                    <h3 className="mt-2 text-[0.65rem] font-medium tracking-[0.35em] text-[#0d6157]/80 uppercase">
                       Coin Bearer
                     </h3>
                   </div>
@@ -745,17 +807,17 @@ export default async function Page() {
           </div>
 
           <div className="mt-8 rounded-2xl border border-[#12332c]/10 bg-[#f8f6f0] p-7 sm:p-8">
-            <p className="text-center text-[0.65rem] font-medium tracking-[0.35em] text-[#0d6157]/80 uppercase">
+            <p className="text-center text-2xl font-medium tracking-[0.28em] text-[#a8874a] uppercase">
               Secondary Sponsors
             </p>
             <div className="mt-8 grid gap-8 md:grid-cols-3">
               {secondarySponsors.map((group) => (
                 <div key={group.role} className="text-center">
-                  <p className="font-serif text-2xl text-[#12332c]">
-                    {group.role}
-                  </p>
-                  <p className="mt-2 text-xs tracking-[0.06em] text-[#4b5750]">
+                  <p className="font-meie-script text-base tracking-[0.02em] text-[#4b5750]">
                     {group.note}
+                  </p>
+                  <p className="mt-2 font-serif text-2xl text-[#a8874a]">
+                    {group.role}
                   </p>
                   <ul className="mt-5 space-y-2">
                     {group.names.map((name) => (
@@ -772,44 +834,45 @@ export default async function Page() {
             </div>
 
             <div className="mt-10 border-t border-[#12332c]/10 pt-8">
-              <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
-                <div className="text-center">
-                  <h3 className="text-[0.65rem] font-medium tracking-[0.35em] text-[#0d6157]/80 uppercase">
-                    Groomsmen
-                  </h3>
-                  <p className="mx-auto mt-3 max-w-xs text-xs leading-relaxed text-[#4b5750]">
+              <div className="grid gap-8 lg:grid-cols-3">
+                <div className="text-center lg:col-span-2">
+                  <p className="mx-auto max-w-xs font-meie-script text-base leading-relaxed text-[#4b5750]">
                     To walk with us in love and friendship
                   </p>
-                  <ul className="mt-5 space-y-2">
-                    {["Mark Jerome Basilio", "Syrone Bautista"].map((name) => (
-                      <li key={name} className="font-serif text-lg text-[#12332c]">
-                        {name}
-                      </li>
-                    ))}
-                  </ul>
+                  <div className="mt-5 grid gap-8 sm:grid-cols-2">
+                    <div className="text-center">
+                      <h3 className="font-serif text-2xl text-[#a8874a]">
+                        Groomsmen
+                      </h3>
+                      <ul className="mt-5 space-y-2">
+                        {["Mark Jerome Basilio", "Syrone Bautista"].map((name) => (
+                          <li key={name} className="font-serif text-lg text-[#12332c]">
+                            {name}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                    <div className="text-center">
+                      <h3 className="font-serif text-2xl text-[#a8874a]">
+                        Bridesmaids
+                      </h3>
+                      <ul className="mt-5 space-y-2">
+                        {["Dhenry Jhoyce Elamparo", "Je-Ann Villatuya"].map((name) => (
+                          <li key={name} className="font-serif text-lg text-[#12332c]">
+                            {name}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  </div>
                 </div>
                 <div className="text-center">
-                  <h3 className="text-[0.65rem] font-medium tracking-[0.35em] text-[#0d6157]/80 uppercase">
-                    Bridesmaids
-                  </h3>
-                  <p className="mx-auto mt-3 max-w-xs text-xs leading-relaxed text-[#4b5750]">
-                    To walk with us in love and friendship
-                  </p>
-                  <ul className="mt-5 space-y-2">
-                    {["Je-Ann Villatuya", "Dhenry Jhoyce Elamparo"].map((name) => (
-                      <li key={name} className="font-serif text-lg text-[#12332c]">
-                        {name}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-                <div className="text-center">
-                  <h3 className="text-[0.65rem] font-medium tracking-[0.35em] text-[#0d6157]/80 uppercase">
-                    Flower Girls
-                  </h3>
-                  <p className="mx-auto mt-3 max-w-xs text-xs leading-relaxed text-[#4b5750]">
+                  <p className="mx-auto max-w-xs font-meie-script text-base leading-relaxed text-[#4b5750]">
                     To shower our path with blooms
                   </p>
+                  <h3 className="mt-2 font-serif text-2xl text-[#a8874a]">
+                    Flower Girls
+                  </h3>
                   <ul className="mt-5 space-y-2">
                     {["Misha Leinne Dela Cruz", "Maecy Loucille Dela Cruz"].map(
                       (name) => (
@@ -833,12 +896,9 @@ export default async function Page() {
       >
         <div className="mx-auto w-full max-w-2xl text-center">
           <div className="slide-left">
-            <p className="text-[0.7rem] font-medium tracking-[0.4em] text-[#0d6157]/80 uppercase">
-              Kindly Respond
-            </p>
             <h2
               id="rsvp-heading"
-              className="mt-4 font-serif text-4xl font-normal text-[#12332c] sm:text-5xl"
+              className="mt-4 font-pt-serif-caption text-4xl font-normal text-[#046307] sm:text-5xl"
             >
               RSVP
             </h2>
@@ -858,14 +918,9 @@ export default async function Page() {
             Because we are keeping our celebration intimate, seats are
             strictly limited.
           </p>
-          <p className="mt-4 text-sm leading-relaxed text-[#4b5750]">
-            Having you with us to celebrate our love and commitment is the
-            only gift we ask for. Your presence, prayers, and warm wishes
-            are truly the greatest blessing we could receive.
-          </p>
 
           <p className="mt-5 text-[0.65rem] leading-relaxed tracking-[0.08em] text-[#12332c]/45">
-            You may also reach us at {wedding.contact.mack} (Mack) or{" "}
+            YOU MAY MESSAGE US ON OUR SOCIAL MEDIA ACCOUNTS OR REACH US THROUGH OUR MOBILE NUMBERS <br></br> {wedding.contact.mack} (Mack) or{" "}
             {wedding.contact.rolaine} (Rolaine).
           </p>
         </div>
