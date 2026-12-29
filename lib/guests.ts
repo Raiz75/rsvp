@@ -68,6 +68,20 @@ export async function markGuestRsvped(
   }
 }
 
+export async function markGuestDeclined(guestId: string): Promise<void> {
+  const { error } = await getSupabase()
+    .from("guests")
+    .update({
+      rsvped_at: new Date().toISOString(),
+    })
+    .eq("id", guestId)
+    .is("rsvped_at", null)
+
+  if (error) {
+    throw new Error(error.message || "Could not save RSVP.")
+  }
+}
+
 export async function saveGuestCompanions(
   guestId: string,
   companions: Array<{ firstName: string; lastName: string; age: number | undefined }>
