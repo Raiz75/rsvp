@@ -7,6 +7,7 @@ type NotifyBody = {
   seats?: number
   companions?: Array<{ name?: string; age?: number }>
   reservedAt?: string
+  response?: "accepted" | "declined"
 }
 
 const WEDDING_DATE_TIME = "Sunday, February 7, 2027 at 1:00 PM"
@@ -50,6 +51,7 @@ export async function POST(request: Request) {
     : []
   const reservedAt =
     typeof body.reservedAt === "string" ? body.reservedAt : new Date().toISOString()
+  const response = body.response === "declined" ? "declined" : "accepted"
 
   if (!name || !Number.isFinite(seats) || seats < 1) {
     return Response.json({ error: "Missing RSVP details." }, { status: 400 })
@@ -84,8 +86,12 @@ export async function POST(request: Request) {
     await transporter.sendMail({
       from: emailFrom,
       to: emailTo,
-      subject: `${name} just confirmed attendance.`,
+      subject:
+        response === "declined"
+          ? `${name} declined the invitation.`
+          : `${name} just confirmed attendance.`,
       text: [
+        `Response: ${response === "declined" ? "Declined" : "Accepted"}`,
         `Full Name: ${name}`,
         `Seat Count: ${seats}`,
         ...(companionLines.length > 0
@@ -104,7 +110,7 @@ export async function POST(request: Request) {
   let guestEmailSent = false
   let guestEmailError: string | undefined
 
-  if (email) {
+  if (email && response !== "declined") {
     try {
       await transporter.sendMail({
         from: emailFrom,

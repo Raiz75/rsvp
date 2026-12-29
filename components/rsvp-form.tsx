@@ -1,10 +1,15 @@
-"use client"
+﻿"use client"
 
 import { Dialog } from "@base-ui/react/dialog"
 import { IconCheck, IconX } from "@tabler/icons-react"
 import { useState } from "react"
 import { GuestPicker } from "@/components/guest-picker"
-import { markGuestRsvped, saveGuestCompanions, type Guest } from "@/lib/guests"
+import {
+  markGuestDeclined,
+  markGuestRsvped,
+  saveGuestCompanions,
+  type Guest,
+} from "@/lib/guests"
 
 type Companion = {
   firstName: string
@@ -38,7 +43,9 @@ export function RsvpForm({ guests }: RsvpFormProps) {
   const [age, setAge] = useState("")
   const [sendToEmail, setSendToEmail] = useState(false)
   const [email, setEmail] = useState("")
+  const [response, setResponse] = useState<"accept" | "decline" | null>(null)
   const [confirmed, setConfirmed] = useState(false)
+  const [declined, setDeclined] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [submitError, setSubmitError] = useState<string | null>(null)
   const [emailNotice, setEmailNotice] = useState<string | null>(null)
@@ -53,7 +60,9 @@ export function RsvpForm({ guests }: RsvpFormProps) {
     setAge("")
     setSendToEmail(false)
     setEmail("")
+    setResponse(null)
     setConfirmed(false)
+    setDeclined(false)
     setSubmitting(false)
     setSubmitError(null)
     setEmailNotice(null)
@@ -72,7 +81,9 @@ export function RsvpForm({ guests }: RsvpFormProps) {
     setAge("")
     setSendToEmail(false)
     setEmail("")
+    setResponse(null)
     setConfirmed(false)
+    setDeclined(false)
     setSubmitError(null)
   }
 
@@ -82,7 +93,9 @@ export function RsvpForm({ guests }: RsvpFormProps) {
     setAge("")
     setSendToEmail(false)
     setEmail("")
+    setResponse(null)
     setConfirmed(false)
+    setDeclined(false)
     setSubmitError(null)
   }
 
@@ -98,6 +111,42 @@ export function RsvpForm({ guests }: RsvpFormProps) {
     )
   }
 
+  async function handleDecline() {
+    if (!guest || submitting) return
+
+    setSubmitting(true)
+    setSubmitError(null)
+    setResponse("decline")
+
+    try {
+      try {
+        await fetch("/api/rsvp-notify", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            name: guest.name,
+            seats: guest.seats,
+            response: "declined",
+            reservedAt: new Date().toISOString(),
+          }),
+        })
+      } catch (error: unknown) {
+        console.error("RSVP notification failed:", error)
+      }
+
+      await markGuestDeclined(guest.id)
+      setRsvpedIds((current) => [...current, guest.id])
+      setDeclined(true)
+    } catch (error) {
+      setResponse(null)
+      setSubmitError(
+        error instanceof Error ? error.message : "Could not save RSVP."
+      )
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
   return (
     <Dialog.Root open={open} onOpenChange={handleOpenChange}>
       <Dialog.Trigger className="mt-8 inline-flex h-12 items-center justify-center gap-2 rounded-full bg-[#0d6157] px-9 text-[0.7rem] font-medium tracking-[0.25em] text-[#f8f6f0] uppercase shadow-[0_18px_40px_-22px_rgba(13,97,87,0.9)] transition-colors outline-none select-none hover:bg-[#12332c] focus-visible:ring-3 focus-visible:ring-[#0d6157]/35 focus-visible:ring-offset-4 focus-visible:ring-offset-[#f8f6f0]">
@@ -111,12 +160,18 @@ export function RsvpForm({ guests }: RsvpFormProps) {
           <div className="flex items-start justify-between gap-4 border-b border-[#12332c]/10 px-6 pt-5 pb-4">
             <div>
               <Dialog.Title className="font-serif text-2xl font-normal">
-                {confirmed ? "You’re on the list" : "Kindly reply"}
+                {confirmed
+                  ? "You're on the list"
+                  : declined
+                    ? "Response received"
+                    : "Kindly reply"}
               </Dialog.Title>
               <Dialog.Description className="mt-1 text-xs tracking-[0.02em] text-[#4b5750]">
                 {confirmed
-                  ? "We can’t wait to celebrate with you."
-                  : "Please reply by January 7, 2027."}
+                  ? "We can't wait to celebrate with you."
+                  : declined
+                    ? "Thank you for letting us know."
+                    : "Please reply by January 7, 2027."}
               </Dialog.Description>
             </div>
 
@@ -172,11 +227,26 @@ export function RsvpForm({ guests }: RsvpFormProps) {
                 </Dialog.Close>
               </div>
             </>
+          ) : declined && guest ? (
+            <>
+              <div className={`${scrollClass} px-6 py-8 text-center`}>
+                <p className="font-serif text-xl">Thank you, {guest.name}.</p>
+                <p className="mt-2 text-sm leading-relaxed text-[#4b5750]">
+                  We’ve noted that you won’t be able to attend.
+                </p>
+              </div>
+
+              <div className="border-t border-[#12332c]/10 px-6 py-4">
+                <Dialog.Close className="flex h-11 w-full items-center justify-center rounded-full bg-[#0d6157] text-[0.7rem] font-medium tracking-[0.25em] text-[#f8f6f0] uppercase transition-colors outline-none hover:bg-[#12332c] focus-visible:ring-3 focus-visible:ring-[#0d6157]/35">
+                  Done
+                </Dialog.Close>
+              </div>
+            </>
           ) : (
             <form
               onSubmit={async (event) => {
                 event.preventDefault()
-                if (!guest || submitting) return
+                if (!guest || submitting || response !== "accept") return
 
                 setSubmitting(true)
                 setSubmitError(null)
@@ -191,6 +261,7 @@ export function RsvpForm({ guests }: RsvpFormProps) {
                         age: age ? Number(age) : undefined,
                         email: sendToEmail ? email : undefined,
                         seats: guest.seats,
+                        response: "accepted",
                         companions: companions.map((companion) => ({
                           name: [companion.firstName, companion.lastName]
                             .filter(Boolean)
@@ -265,23 +336,6 @@ export function RsvpForm({ guests }: RsvpFormProps) {
                       </button>
                     </div>
 
-                    <div className="mt-5">
-                      <label className="block">
-                        <span className={labelClass}>Age</span>
-                        <input
-                          type="number"
-                          min={1}
-                          max={99}
-                          required
-                          inputMode="numeric"
-                          value={age}
-                          onChange={(event) => setAge(event.target.value.slice(0, 2))}
-                          className={`${fieldClass} mt-1.5 max-w-32`}
-                          placeholder="Age"
-                        />
-                      </label>
-                    </div>
-
                     <div className="mt-6 rounded-xl border border-[#a8874a]/20 bg-[#a8874a]/6 px-4 py-5 text-center">
                       <p className="text-[0.65rem] leading-relaxed tracking-[0.12em] text-[#4b5750] uppercase">
                         Because we are keeping our celebration intimate, we have
@@ -291,7 +345,10 @@ export function RsvpForm({ guests }: RsvpFormProps) {
                         {guest.seats}
                       </p>
                       <p className="mt-1 text-[0.65rem] font-medium tracking-[0.2em] text-[#0d6157]/80 uppercase">
-                        {guest.seats === 1 ? "Seat" : "Seats"} exclusively for you
+                        {guest.seats === 1 ? "Seat" : "Seats"}
+                      </p>
+                      <p className="mt-1 text-[0.65rem] font-medium tracking-[0.2em] text-[#4b5750]/80 uppercase">
+                        exclusively for you.
                       </p>
                       <p className="mt-3 text-[0.65rem] leading-relaxed tracking-[0.12em] text-[#4b5750] uppercase">
                         We appreciate your understanding in not bringing
@@ -299,127 +356,178 @@ export function RsvpForm({ guests }: RsvpFormProps) {
                       </p>
                     </div>
 
-                    {companionCount > 0 ? (
+                    {response === null ? (
                       <div className="mt-6">
-                        <p className="text-[0.65rem] font-medium tracking-[0.3em] text-[#0d6157]/80 uppercase">
-                          {companionCount === 1 ? "Additional Guest" : "Additional Guests"}
+                        <p className="text-center text-[0.65rem] font-medium tracking-[0.3em] text-[#0d6157]/80 uppercase">
+                          Will you be joining us?
                         </p>
-                        <p className="mt-1.5 text-xs leading-relaxed text-[#4b5750]">
-                          You have {guest.seats} seats in total. Please provide the
-                          details of the {companionCount === 1 ? "person" : "people"}{" "}
-                          accompanying you.
-                        </p>
-
-                        <div className="mt-4 space-y-5">
-                          {companions.map((companion, index) => (
-                            <fieldset
-                              key={index}
-                              className="rounded-xl border border-[#12332c]/10 bg-white/60 p-4"
-                            >
-                              <legend className="px-1 text-[0.6rem] font-medium tracking-[0.22em] text-[#0d6157]/80 uppercase">
-                                {companionCount === 1
-                                  ? "Additional Guest"
-                                  : `Additional Guest ${index + 1}`}
-                              </legend>
-
-                              <div className="mt-3 grid gap-3 sm:grid-cols-2">
-                                <label className="block">
-                                  <span className={labelClass}>First Name</span>
-                                  <input
-                                    type="text"
-                                    required
-                                    autoComplete="given-name"
-                                    value={companion.firstName}
-                                    onChange={(event) =>
-                                      updateCompanion(
-                                        index,
-                                        "firstName",
-                                        event.target.value.toUpperCase()
-                                      )
-                                    }
-                                    className={`${fieldClass} mt-1.5 uppercase`}
-                                    placeholder="First name"
-                                  />
-                                </label>
-
-                                <label className="block">
-                                  <span className={labelClass}>Last Name</span>
-                                  <input
-                                    type="text"
-                                    required
-                                    autoComplete="family-name"
-                                    value={companion.lastName}
-                                    onChange={(event) =>
-                                      updateCompanion(
-                                        index,
-                                        "lastName",
-                                        event.target.value.toUpperCase()
-                                      )
-                                    }
-                                    className={`${fieldClass} mt-1.5 uppercase`}
-                                    placeholder="Last name"
-                                  />
-                                </label>
-                              </div>
-
-                              <label className="mt-3 block max-w-32">
-                                <span className={labelClass}>Age</span>
-                                <input
-                                  type="number"
-                                  min={1}
-                                  max={99}
-                                  required
-                                  inputMode="numeric"
-                                  value={companion.age}
-                                  onChange={(event) =>
-                                    updateCompanion(
-                                      index,
-                                      "age",
-                                      event.target.value.slice(0, 2)
-                                    )
-                                  }
-                                  className={`${fieldClass} mt-1.5`}
-                                  placeholder="Age"
-                                />
-                              </label>
-                            </fieldset>
-                          ))}
+                        <div className="mt-4 grid grid-cols-2 gap-3">
+                          <button
+                            type="button"
+                            onClick={() => setResponse("accept")}
+                            className="flex h-11 items-center justify-center rounded-full bg-[#0d6157] px-4 text-[0.65rem] font-medium tracking-[0.18em] text-[#f8f6f0] uppercase transition-colors outline-none hover:bg-[#12332c] focus-visible:ring-3 focus-visible:ring-[#0d6157]/35"
+                          >
+                            Joyfully Accept
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              void handleDecline()
+                            }}
+                            disabled={submitting}
+                            className="flex h-11 items-center justify-center rounded-full border border-[#12332c]/20 bg-white px-4 text-[0.65rem] font-medium tracking-[0.18em] text-[#12332c]/75 uppercase transition-colors outline-none hover:border-[#12332c]/35 hover:bg-[#12332c]/5 focus-visible:ring-3 focus-visible:ring-[#0d6157]/20 disabled:cursor-not-allowed disabled:opacity-40"
+                          >
+                            {submitting ? "Sending..." : "Respectfully Decline"}
+                          </button>
                         </div>
                       </div>
+                    ) : response === "accept" ? (
+                      <>
+                        <div className="mt-5">
+                          <label className="block">
+                            <span className={labelClass}>Your Age </span>
+                            <input
+                              type="number"
+                              min={1}
+                              max={99}
+                              required
+                              inputMode="numeric"
+                              value={age}
+                              onChange={(event) =>
+                                setAge(event.target.value.slice(0, 2))
+                              }
+                              className={`${fieldClass} mt-1.5 max-w-32`}
+                              placeholder="Age"
+                            />
+                          </label>
+                        </div>
+
+                        {companionCount > 0 ? (
+                          <div className="mt-6">
+                            <p className="text-[0.65rem] font-medium tracking-[0.3em] text-[#0d6157]/80 uppercase">
+                              {companionCount === 1
+                                ? "Additional Guest"
+                                : "Additional Guests"}
+                            </p>
+                            <p className="mt-1.5 text-xs leading-relaxed text-[#4b5750]">
+                              You have {guest.seats} seats in total. Please provide the
+                              details of the{" "}
+                              {companionCount === 1 ? "person" : "people"} accompanying
+                              you.
+                            </p>
+
+                            <div className="mt-4 space-y-5">
+                              {companions.map((companion, index) => (
+                                <fieldset
+                                  key={index}
+                                  className="rounded-xl border border-[#12332c]/10 bg-white/60 p-4"
+                                >
+                                  <legend className="px-1 text-[0.6rem] font-medium tracking-[0.22em] text-[#0d6157]/80 uppercase">
+                                    {companionCount === 1
+                                      ? "Additional Guest"
+                                      : `Additional Guest ${index + 1}`}
+                                  </legend>
+
+                                  <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                                    <label className="block">
+                                      <span className={labelClass}>First Name</span>
+                                      <input
+                                        type="text"
+                                        required
+                                        autoComplete="given-name"
+                                        value={companion.firstName}
+                                        onChange={(event) =>
+                                          updateCompanion(
+                                            index,
+                                            "firstName",
+                                            event.target.value.toUpperCase()
+                                          )
+                                        }
+                                        className={`${fieldClass} mt-1.5 uppercase`}
+                                        placeholder="First name"
+                                      />
+                                    </label>
+
+                                    <label className="block">
+                                      <span className={labelClass}>Last Name</span>
+                                      <input
+                                        type="text"
+                                        required
+                                        autoComplete="family-name"
+                                        value={companion.lastName}
+                                        onChange={(event) =>
+                                          updateCompanion(
+                                            index,
+                                            "lastName",
+                                            event.target.value.toUpperCase()
+                                          )
+                                        }
+                                        className={`${fieldClass} mt-1.5 uppercase`}
+                                        placeholder="Last name"
+                                      />
+                                    </label>
+                                  </div>
+
+                                  <label className="mt-3 block max-w-32">
+                                    <span className={labelClass}>Age</span>
+                                    <input
+                                      type="number"
+                                      min={1}
+                                      max={99}
+                                      required
+                                      inputMode="numeric"
+                                      value={companion.age}
+                                      onChange={(event) =>
+                                        updateCompanion(
+                                          index,
+                                          "age",
+                                          event.target.value.slice(0, 2)
+                                        )
+                                      }
+                                      className={`${fieldClass} mt-1.5`}
+                                      placeholder="Age"
+                                    />
+                                  </label>
+                                </fieldset>
+                              ))}
+                            </div>
+                          </div>
+                        ) : null}
+
+                        <div className="mt-6 rounded-xl border border-[#12332c]/10 bg-white/60 p-4">
+                          <label className="flex items-start gap-3 text-sm text-[#12332c]">
+                            <input
+                              type="checkbox"
+                              checked={sendToEmail}
+                              onChange={(event) => {
+                                const checked = event.target.checked
+                                setSendToEmail(checked)
+                                if (!checked) setEmail("")
+                              }}
+                              className="mt-0.5 size-4 rounded border-[#12332c]/25 accent-[#0d6157]"
+                            />
+                            <span>Send confirmation to my email</span>
+                          </label>
+
+                          {sendToEmail ? (
+                            <label className="mt-4 block">
+                              <span className={labelClass}>Email address</span>
+                              <input
+                                type="email"
+                                required={sendToEmail}
+                                autoComplete="email"
+                                value={email}
+                                onChange={(event) => setEmail(event.target.value)}
+                                pattern="^[^\s@]+@[^\s@]+\.[^\s@]{2,}$"
+                                title="Please enter a valid email address (e.g. you@gmail.com)"
+                                className={`${fieldClass} mt-1.5`}
+                                placeholder="you@example.com"
+                              />
+                            </label>
+                          ) : null}
+                        </div>
+                      </>
                     ) : null}
-
-                    <div className="mt-6 rounded-xl border border-[#12332c]/10 bg-white/60 p-4">
-                      <label className="flex items-start gap-3 text-sm text-[#12332c]">
-                        <input
-                          type="checkbox"
-                          checked={sendToEmail}
-                          onChange={(event) => {
-                            const checked = event.target.checked
-                            setSendToEmail(checked)
-                            if (!checked) setEmail("")
-                          }}
-                          className="mt-0.5 size-4 rounded border-[#12332c]/25 accent-[#0d6157]"
-                        />
-                        <span>Send confirmation to my email</span>
-                      </label>
-
-                      {sendToEmail ? (
-                        <label className="mt-4 block">
-                          <span className={labelClass}>Email address</span>
-                          <input
-                            type="email"
-                            required={sendToEmail}
-                            autoComplete="email"
-                            value={email}
-                            onChange={(event) => setEmail(event.target.value)}
-                            pattern="^[^\s@]+@[^\s@]+\.[^\s@]{2,}$"
-                            title="Please enter a valid email address (e.g. you@gmail.com)"
-                            className={`${fieldClass} mt-1.5`}
-                            placeholder="you@example.com"
-                          />
-                        </label>
-                      ) : null}
-                    </div>
                   </>
                 ) : (
                   <>
@@ -440,13 +548,27 @@ export function RsvpForm({ guests }: RsvpFormProps) {
                     {submitError}
                   </p>
                 ) : null}
-                <button
-                  type="submit"
-                  disabled={!guest || submitting}
-                  className="flex h-11 w-full items-center justify-center rounded-full bg-[#0d6157] text-[0.7rem] font-medium tracking-[0.25em] text-[#f8f6f0] uppercase transition-colors outline-none hover:bg-[#12332c] focus-visible:ring-3 focus-visible:ring-[#0d6157]/35 disabled:cursor-not-allowed disabled:opacity-40"
-                >
-                  {submitting ? "Confirming..." : "Confirm RSVP"}
-                </button>
+                {guest && response === null ? (
+                  <p className="text-center text-[0.7rem] text-[#4b5750]">
+                    Please choose whether you can attend.
+                  </p>
+                ) : guest && response === "decline" ? (
+                  <button
+                    type="button"
+                    disabled
+                    className="flex h-11 w-full items-center justify-center rounded-full bg-[#0d6157] text-[0.7rem] font-medium tracking-[0.25em] text-[#f8f6f0] uppercase opacity-40"
+                  >
+                    {submitting ? "Sending..." : "Response sent"}
+                  </button>
+                ) : (
+                  <button
+                    type="submit"
+                    disabled={!guest || response !== "accept" || submitting}
+                    className="flex h-11 w-full items-center justify-center rounded-full bg-[#0d6157] text-[0.7rem] font-medium tracking-[0.25em] text-[#f8f6f0] uppercase transition-colors outline-none hover:bg-[#12332c] focus-visible:ring-3 focus-visible:ring-[#0d6157]/35 disabled:cursor-not-allowed disabled:opacity-40"
+                  >
+                    {submitting ? "Confirming..." : "Confirm RSVP"}
+                  </button>
+                )}
               </div>
             </form>
           )}
