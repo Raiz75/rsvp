@@ -845,7 +845,7 @@ export default async function Page() {
                         Groomsmen
                       </h3>
                       <ul className="mt-5 space-y-2">
-                        {["Mark Jerome Basilio", "Syrone Bautista"].map((name) => (
+                        {["Syrone Bautista", "Mark Jerome Basilio"].map((name) => (
                           <li key={name} className="font-serif text-lg text-[#12332c]">
                             {name}
                           </li>
