@@ -845,7 +845,7 @@ export default async function Page() {
                         Groomsmen
                       </h3>
                       <ul className="mt-5 space-y-2">
-                        {["Syrone Bautista", "Mark Jerome Basilio"].map((name) => (
+                        {["Mark Jerome Basilio", "Syrone Bautista"].map((name) => (
                           <li key={name} className="font-serif text-lg text-[#12332c]">
                             {name}
                           </li>
@@ -857,7 +857,7 @@ export default async function Page() {
                         Bridesmaids
                       </h3>
                       <ul className="mt-5 space-y-2">
-                        {["Dhenry Jhoyce Elamparo", "Je-Ann Villatuya"].map((name) => (
+                        {["Je-Ann Villatuya", "Dhenry Jhoyce Elamparo"].map((name) => (
                           <li key={name} className="font-serif text-lg text-[#12332c]">
                             {name}
                           </li>
